@@ -1,0 +1,61 @@
+# Example roster: Necrons, Strike Force. Check with: servitor validate examples/necrons-strike-force.toml
+name = "Necrons example"
+faction = "Necrons"
+battle_size = "Strike Force"
+detachments = ["Awakened Dynasty"]
+force_disposition = "Take and Hold"
+
+[[unit]]
+id = "imotekh"
+name = "Imotekh The Stormlord"
+warlord = true
+attach_to = "warriors1"
+
+[[unit]]
+id = "warriors1"
+name = "Necron Warriors"
+models = 20
+
+[[unit]]
+id = "overlord"
+name = "Overlord"
+enhancement = "Veil of Darkness"
+attach_to = "immortals1"
+
+[[unit]]
+id = "immortals1"
+name = "Immortals"
+models = 10
+
+[[unit]]
+id = "warden"
+name = "Royal Warden"
+enhancement = "Nether-realm Casket"
+attach_to = "warriors2"
+
+[[unit]]
+id = "warriors2"
+name = "Necron Warriors"
+models = 20
+
+[[unit]]
+name = "Lokhust Heavy Destroyers"
+models = 3
+
+[[unit]]
+name = "Lokhust Heavy Destroyers"
+models = 3
+
+[[unit]]
+name = "Lokhust Heavy Destroyers"
+models = 3
+
+[[unit]]
+name = "Canoptek Doomstalker"
+
+[[unit]]
+name = "Skorpekh Destroyers"
+models = 6
+
+[[unit]]
+name = "Ghost Ark"

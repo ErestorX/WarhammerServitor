@@ -15,6 +15,8 @@
                                     a detachment: rule, enhancements, stratagems, errata
     servitor points NAME            current points and their history
     servitor changes [--since DATE] points and rules text changed since DATE
+    servitor validate ROSTER.toml [--date DATE]
+                                    check an army list (points as of DATE, default current)
     servitor rule QUERY [-k KIND] [-p PAGE]
                                     show a rule by number ("03.03") or search the rules text;
                                     -k primary_mission / secondary_mission / layout ... filters
@@ -27,6 +29,8 @@ import sys
 from pathlib import Path
 
 from . import build, config, db, query
+from .army import roster as army_roster
+from .army import validate as army_validate
 from .sources import wahapedia, wahapedia_rules
 
 
@@ -196,6 +200,20 @@ def cmd_changes(args: argparse.Namespace) -> None:
     print(query.format_changes(query.changes(conn, since), args.since or "the first import"))
 
 
+def cmd_validate(args: argparse.Namespace) -> None:
+    try:
+        roster = army_roster.load_roster(args.roster)
+    except (OSError, army_roster.RosterError) as e:
+        sys.exit(f"Cannot read roster: {e}")
+    conn = db.connect()
+    if not db.has_table(conn, "points"):
+        sys.exit("Normalized tables not found. Run `servitor build` first.")
+    result = army_validate.validate(conn, roster, args.date)
+    print(army_validate.format_result(result))
+    if not result.ok:
+        sys.exit(1)
+
+
 def cmd_rule(args: argparse.Namespace) -> None:
     conn = db.connect()
     text = " ".join(args.query)
@@ -272,6 +290,11 @@ def main(argv: list[str] | None = None) -> None:
     ch = sub.add_parser("changes", help="points and rules text changed since a date")
     ch.add_argument("--since", help="YYYY-MM-DD (default: since the first import)")
     ch.set_defaults(func=cmd_changes)
+
+    va = sub.add_parser("validate", help="check an army list (TOML roster)")
+    va.add_argument("roster")
+    va.add_argument("--date", help="use the points in force on YYYY-MM-DD")
+    va.set_defaults(func=cmd_validate)
 
     ff = sub.add_parser("fetch-factions", help="download each faction's front page")
     ff.add_argument("--import", dest="do_import", action="store_true", help="import right after")

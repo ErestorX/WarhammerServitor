@@ -37,7 +37,17 @@ servitor build                   # rebuild the normalized tables (runs after eve
 servitor detachment "awakened dynasty"   # DP, dispositions, rule, enhancements, stratagems
 servitor points "terminator assault"     # current points (tiers by copy) + history
 servitor changes --since 2026-12-01      # points and rules text changed since a date
+
+servitor validate examples/necrons-strike-force.toml   # check an army list
+servitor validate my-list.toml --date 2026-12-04       # ... with the points of that day
 ```
+
+Army lists are TOML rosters (format in `src/servitor/army/roster.py`, example in
+`examples/`). The validator checks the Muster Armies rules (core rules 25: battle size
+limits, detachments and DP, unit limits, warlord, enhancements and Upgrades) and attached
+units (19.01, 24.22), and prices units by copy (1st-2nd, 3rd+...). Allied units brought in
+by army rules (Assigned Agents...) and detachment rules that require or forbid units are
+reported but not validated yet.
 
 Recommended order after a fresh clone: `fetch --import`, `fetch-rules --import`,
 `fetch-factions --import` (each import rebuilds the normalized tables).
@@ -64,6 +74,8 @@ src/servitor/
   build.py             normalized layer: datasheets, detachments, enhancements, stratagems,
                        points (parsed tiers), links to rules entries, build_issues
   history.py           valid_from / valid_to versioning (points, rules_history)
+  army/roster.py       army roster model + TOML loader
+  army/validate.py     list validation (core rules 25, 19.01, 24.22), points breakdown
 tests/                 tests on invented fixtures (no real rules text)
 ```
 
@@ -77,7 +89,8 @@ tests/                 tests on invented fixtures (no real rules text)
    (+ rules text history; Legends and Boarding Actions left out)
 3. Official PDF adapter (dataslate, points) overriding Wahapedia where newer; not for core
    rules: the core rules PDF isn't updated with errata, Wahapedia's rules pages are
-4. Army list model + validator (points, rule of 3, enhancements)
+4. ~~Army list model + validator (points, unit limits, enhancements)~~
+   next: allied units per army rule, detachment unit requirements, GW app export import
 5. MCP server exposing the lookups to Claude
 6. Strategy corpus: YouTube/podcast transcripts tagged by creator, date, edition
 7. Eval set: ~40 rules/points questions with verified answers
