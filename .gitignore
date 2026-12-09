@@ -1,0 +1,16 @@
+# Environments / IDE
+.venv/
+.idea/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Game data stays local: never commit rules text or snapshots
+data/
+*.sqlite
+*.sqlite3
+
+# Build artefacts
+*.egg-info/
+build/
+dist/

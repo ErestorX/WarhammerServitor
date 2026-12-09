@@ -1,0 +1,21 @@
+datasheet_id|line|description|cost|
+000001|1|YOUR 1ST TO 2ND UNITS COST||
+000001|2|5 models|90|
+000001|3|10 models|190|
+000001|4|YOUR 3RD+ UNIT COSTS||
+000001|5|5 models|100|
+000001|6|10 models|200|
+000001|7|WARGEAR OPTIONS||
+000001|8|per Storm Shield|5|
+000002|1|YOUR UNIT COSTS||
+000002|2|1 model|70|
+000003|1|YOUR UNIT COSTS||
+000003|2|1 model|150|
+000004|1|<div class="dsHeaderAoI">AGENTS OF THE IMPERIUM Detachment</div>||
+000004|2|YOUR UNIT COSTS||
+000004|3|<div class="dsHeaderComp">1 Leader</div>||
+000004|4|<div class="dsHeaderComp">4 Agents</div>||
+000004|5|5 models|60|
+000004|6|<div class="dsHeaderAoI">Assigned Agent</div>||
+000004|7|YOUR UNIT COSTS||
+000004|8|5 models|75|

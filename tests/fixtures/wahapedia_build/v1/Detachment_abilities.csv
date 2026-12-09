@@ -1,0 +1,3 @@
+id|faction_id|name|legend|description|detachment|detachment_id|
+R1|TST|Host Rule||Widgets get +1 to hit.|Widget Host|D1|
+R2|TST|Boarding Rule||Boarding text.|Boarding Widgets|D2|

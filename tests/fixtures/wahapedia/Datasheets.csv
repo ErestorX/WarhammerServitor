@@ -1,0 +1,6 @@
+id|name|faction_id|source_id|legend|role|loadout|transport|virtual|leader_head|leader_footer|damaged_w|damaged_description|link|
+000001|Test Squad|TST|1||Battleline|Each model has a <b>test gun</b>.||false||||||
+000002|Test Squad Veterans|TST|1||Infantry|||false||||||
+000003|Rival Squad|OTH|1||Battleline|||false||||||
+000004|Red Squad|TST|1||Infantry|||false||||||
+000005|Blue Squad|TST|1||Infantry|||false||||||

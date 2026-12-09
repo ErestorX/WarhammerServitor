@@ -1,0 +1,3 @@
+faction_id|name|id|cost|detachment|detachment_id|upgrade|legend|description|support_leader|
+TST|Shiny Gear|E1|15|Widget Host|D1|false||WIDGET model only.<br>Shines.||
+TST|Boarding Gear|E2|10|Boarding Widgets|D2|false||Boarding.||

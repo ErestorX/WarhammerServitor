@@ -1,0 +1,83 @@
+# Warhammer Servitor
+
+A personal, local-first Warhammer 40k companion: a rules database, list building and strategy help.
+
+> Personal use only. Game data (snapshots, the SQLite file) lives in `data/` and is git-ignored.
+> Never publish rules text. Wahapedia data: "powered by Wahapedia".
+
+## Setup (Windows, from the project folder)
+
+```powershell
+.venv\Scripts\activate
+pip install -e ".[dev]"
+pytest
+```
+
+## Usage
+
+```powershell
+servitor fetch --import          # download Wahapedia 11th ed. export + load into data/servitor.sqlite
+servitor status                  # snapshots and table sizes
+servitor factions blood          # find a faction id
+servitor unit "Death Company" -f "Blood Angels"
+servitor columns wh_datasheets   # check real column names if a lookup complains
+
+servitor fetch-rules --import    # core rules, rules appendix, Mission Deck 2026-27, Event Companion
+servitor rule 03.03              # a rule by number, with FAQ, errata, illustrations, sub-rules
+servitor rule fall back          # search rule titles, then full text
+servitor rule -k primary_mission # list a card type: primary_mission, secondary_mission,
+                                 #   deployment, twist, force_disposition, layout
+servitor rule battlefield dominance   # a mission card with its scoring lines
+
+servitor fetch-factions --import # each faction's front page (needs `fetch --import` first)
+servitor rule -p necrons -k detachments_overview   # DP, force dispositions, unique tags
+servitor rule armour of contempt # stratagems/enhancements show their detachment + faction
+
+servitor build                   # rebuild the normalized tables (runs after every import)
+servitor detachment "awakened dynasty"   # DP, dispositions, rule, enhancements, stratagems
+servitor points "terminator assault"     # current points (tiers by copy) + history
+servitor changes --since 2026-12-01      # points and rules text changed since a date
+```
+
+Recommended order after a fresh clone: `fetch --import`, `fetch-rules --import`,
+`fetch-factions --import` (each import rebuilds the normalized tables).
+
+Rules pages are listed in `config.WAHAPEDIA_RULES_PAGES`. Mission cards and the
+tournament terrain layouts (one image per force disposition pair and letter A/B/C)
+are stored as entries of their own `kind`; identical entries found on both mission
+pages are merged in search results.
+
+Faction front pages give the army rules, the faction FAQ, and every detachment (rule,
+enhancements with points, stratagems), with errata attached to the entry they change;
+`section` records the detachment. Crusade rules and Boarding Actions are skipped.
+
+## Layout
+
+```
+src/servitor/
+  config.py            paths, Wahapedia file list
+  db.py                SQLite: raw tables built from each file's own header + snapshot log
+  query.py             lookups and text formatting (datasheets, factions)
+  cli.py               `servitor` command
+  sources/wahapedia.py fetch + import adapter (one module per source, swappable)
+  sources/wahapedia_rules.py  rules pages (HTML) -> rules, rule_faqs, rule_errata, rule_images, rules_fts
+  build.py             normalized layer: datasheets, detachments, enhancements, stratagems,
+                       points (parsed tiers), links to rules entries, build_issues
+  history.py           valid_from / valid_to versioning (points, rules_history)
+tests/                 tests on invented fixtures (no real rules text)
+```
+
+## Roadmap
+
+1. ~~Wahapedia snapshot -> SQLite~~
+1b. ~~Core rules + appendix from Wahapedia rules pages (errata applied inline, FAQ, illustrations)~~
+1c. ~~Mission Deck 2026-27 + Warhammer Event Companion: missions, scoring, deployments, layouts~~
+1d. ~~Faction front pages: army rules, FAQ/errata, detachments, enhancements, stratagems~~
+2. ~~Normalized layer: detachments, stratagems, enhancements, points with `valid_from`~~
+   (+ rules text history; Legends and Boarding Actions left out)
+3. Official PDF adapter (dataslate, points) overriding Wahapedia where newer; not for core
+   rules: the core rules PDF isn't updated with errata, Wahapedia's rules pages are
+4. Army list model + validator (points, rule of 3, enhancements)
+5. MCP server exposing the lookups to Claude
+6. Strategy corpus: YouTube/podcast transcripts tagged by creator, date, edition
+7. Eval set: ~40 rules/points questions with verified answers

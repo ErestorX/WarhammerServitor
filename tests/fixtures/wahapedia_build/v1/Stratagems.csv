@@ -1,0 +1,7 @@
+faction_id|name|id|type|cp_cost|legend|turn|phase|detachment|detachment_id|description|
+TST|WIDGET SURGE|S1|Widget Host – Battle Tactic Stratagem|1|A legend
+on two lines.|Your turn|Shooting phase|Widget Host|D1|<b>WHEN:</b> Your Shooting phase.|
+|COMMAND RE-ROLL|S2|Core Stratagem|1||Either player’s turn|Any phase|||Re-roll.|
+|NEW ORDERS|S3|Core Stratagem – Strategic Ploy Stratagem|1||Your turn|Command phase|||Old.|
+|NORMAL MOVE|S4|Movement Ability|||||||Move.|
+TST|BOARD!|S5|Boarding Widgets Stratagem|1||Your turn|Any phase|Boarding Widgets|D2|Board.|

@@ -1,0 +1,5 @@
+id|name|faction_id|source_id|legend|role|loadout|transport|virtual|is_support|leader_head|leader_footer|damaged_w|damaged_description|link|
+000001|Test Squad|TST|1||Battleline|Each model has a <b>test gun</b>.||false|false||||||
+000002|Test Captain|TST|1||Character|||false|false|This model can lead:|||||
+000003|Old Walker|TST|2||Vehicle|||false|false||||||
+000004|Agent Team|TST|1||Infantry|||false|false||||||
