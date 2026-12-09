@@ -140,6 +140,7 @@ class Validator:
         self.check_attachments(res)
         self.check_enhancements(res)
         self.check_warlord(res)
+        self.compare_stated(res)
         self.check_totals(res)
         return res
 
@@ -301,22 +302,24 @@ class Validator:
         rows = [r for r in rows if r["copies_from"] <= line.copy
                 and (r["copies_to"] is None or line.copy <= r["copies_to"])]
         sizes = sorted({(r["models_min"], r["models_max"]) for r in rows})
-        if unit.models is None:
+        models = unit.models  # not written back: validation leaves the roster as given
+        if models is None:
             if len(sizes) == 1:
-                unit.models = sizes[0][1]
+                models = sizes[0][1]
             else:
                 res.add("error", "points", f"{ds['name']}: give 'models' "
                         f"({', '.join(_size(s) for s in sizes)}).", unit.id)
                 return
-        match = [r for r in rows if r["models_min"] <= unit.models <= r["models_max"]]
+        match = [r for r in rows if r["models_min"] <= models <= r["models_max"]]
         if not match:
-            res.add("error", "points", f"{ds['name']} cannot have {unit.models} models "
+            res.add("error", "points", f"{ds['name']} cannot have {models} models "
                     f"({', '.join(_size(s) for s in sizes)}).", unit.id)
             return
         if len(match) > 1:
-            pick = [r for r in match if norm(r["composition"]) == norm(unit.composition)]
+            pick = [r for r in match
+                    if _composition(r["composition"]) == _composition(unit.composition)]
             if len(pick) != 1:
-                res.add("error", "points", f"{ds['name']}: {unit.models} models can be "
+                res.add("error", "points", f"{ds['name']}: {models} models can be "
                         + " or ".join(f"'{r['composition']}' ({r['points']})" for r in match)
                         + "; set 'composition'.", unit.id)
                 return
@@ -328,11 +331,13 @@ class Validator:
             last = price["copies_to"]
             tier = (f", copy {line.copy} (price for copies {price['copies_from']}"
                     + (f"-{last})" if last else "+)"))
-        line.price = f"{unit.models} model{'' if unit.models == 1 else 's'}{tier}" + (
+        line.price = f"{models} model{'' if models == 1 else 's'}{tier}" + (
             f", {price['context']}" if price["context"] else "")
         extras = {norm(r["option"]): r for r in self.prices("wargear", ds["id"])}
         for option, count in unit.wargear.items():
             extra = extras.get(norm(option))
+            if extra is None and res.roster.source != "toml":
+                continue  # imported lists name every item; only priced ones matter
             if extra is None:
                 known = ", ".join(r["option"] for r in extras.values()) or "none"
                 res.add("error", "points", f"{ds['name']}: no priced wargear '{option}' "
@@ -340,6 +345,17 @@ class Validator:
                 continue
             line.points += extra["points"] * count
             line.extras.append(f"{count} x {extra['option']} (+{extra['points'] * count})")
+
+    def compare_stated(self, res: Result) -> None:
+        """Imported lists state each unit's points: flag differences with the data."""
+        for line in res.lines:
+            stated = line.unit.stated_points
+            if stated is None or line.datasheet is None or stated == line.points:
+                continue
+            res.add("note", "points", f"{line.datasheet['name']}: the list says {stated} "
+                                      f"points, the data gives {line.points} (another points "
+                                      f"update, or an option the list doesn't show?).",
+                    line.unit.id)
 
     def check_attachments(self, res: Result) -> None:
         by_id = {line.unit.id: line for line in res.lines}
@@ -352,8 +368,11 @@ class Validator:
             is_support = bool(ds["is_support"])
             if not unit.attach_to:
                 if is_support:
-                    res.add("error", "25.04", f"{ds['name']} is a support unit and must be "
-                                              f"attached to a bodyguard unit.", unit.id)
+                    known = res.roster.attachments_known
+                    res.add("error" if known else "note", "25.04",
+                            f"{ds['name']} is a support unit and must be attached to a "
+                            f"bodyguard unit" + ("." if known else
+                                                 " (the list doesn't say which one)."), unit.id)
                 continue
             target = by_id.get(unit.attach_to)
             if target is None:
@@ -478,6 +497,18 @@ class Validator:
                                       f"{res.size['points']}.")
 
 
+def _composition(text: str) -> dict[str, int]:
+    """'3 Wolf Guard Headtaker; 0 Hunting Wolf' -> {'wolf guard headtaker': 3} (no zeros,
+    order and plural 's' ignored), to compare a price's composition with a list's models."""
+    out: dict[str, int] = {}
+    for part in re.split(r"[;,]", text or ""):
+        m = re.match(r"\s*(\d+)\s*x?\s+(.+?)\s*$", part)
+        if m and int(m.group(1)):
+            name = norm(m.group(2)).rstrip("s")
+            out[name] = out.get(name, 0) + int(m.group(1))
+    return out
+
+
 def _size(s: tuple[int, int]) -> str:
     return str(s[0]) if s[0] == s[1] else f"{s[0]}-{s[1]}"
 
@@ -490,6 +521,8 @@ def format_result(res: Result) -> str:
     r = res.roster
     size = res.size or {}
     head = f"# {r.name or 'Army list'}: {r.faction}, {size.get('name', r.battle_size)}"
+    if r.source != "toml":
+        head += f"  [imported: {r.source}]"
     lines = [head + (f" (points as of {res.as_of})" if res.as_of else "")]
     if res.detachments:
         lines.append("Detachments: " + ", ".join(f"{d['name']} ({d['dp']}DP)"

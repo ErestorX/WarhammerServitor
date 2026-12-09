@@ -42,6 +42,7 @@ class RosterUnit:
     enhancement: str = ""
     warlord: bool = False
     attach_to: str = ""
+    stated_points: int | None = None  # points written in an imported list, for comparison
 
 
 @dataclass
@@ -52,6 +53,8 @@ class Roster:
     force_disposition: str = ""
     units: list[RosterUnit] = field(default_factory=list)
     name: str = ""
+    source: str = "toml"  # toml | gw-app | newrecruit | text (see importer.py)
+    attachments_known: bool = True  # app/NewRecruit exports don't say who leads whom
 
 
 class RosterError(ValueError):
@@ -78,6 +81,7 @@ def roster_from_dict(data: dict[str, Any]) -> Roster:
             enhancement=str(u.get("enhancement", "")),
             warlord=bool(u.get("warlord", False)),
             attach_to=str(u.get("attach_to", "")),
+            stated_points=int(u["stated_points"]) if u.get("stated_points") is not None else None,
         ))
     ids = [u.id for u in units]
     dupes = {i for i in ids if ids.count(i) > 1}
@@ -102,3 +106,39 @@ def load_roster(path: Path | str) -> Roster:
     roster = roster_from_dict(data)
     roster.name = roster.name or path.stem
     return roster
+
+
+def _toml_str(value: str) -> str:
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def roster_to_toml(roster: Roster) -> str:
+    """Write a roster in the hand-editable TOML format (e.g. after importing a text list)."""
+    out = []
+    if roster.name:
+        out.append(f"name = {_toml_str(roster.name)}")
+    out += [f"faction = {_toml_str(roster.faction)}",
+            f"battle_size = {_toml_str(roster.battle_size)}",
+            "detachments = [" + ", ".join(_toml_str(d) for d in roster.detachments) + "]"]
+    if roster.force_disposition:
+        out.append(f"force_disposition = {_toml_str(roster.force_disposition)}")
+    if not roster.attachments_known:
+        out.append("# Leader/support attachments were not in the source list: add attach_to.")
+    for u in roster.units:
+        out += ["", "[[unit]]", f"id = {_toml_str(u.id)}", f"name = {_toml_str(u.name)}"]
+        if u.models is not None:
+            out.append(f"models = {u.models}")
+        if u.composition:
+            out.append(f"composition = {_toml_str(u.composition)}")
+        if u.wargear:
+            items = ", ".join(f"{_toml_str(k)} = {v}" for k, v in u.wargear.items())
+            out.append(f"wargear = {{ {items} }}")
+        if u.enhancement:
+            out.append(f"enhancement = {_toml_str(u.enhancement)}")
+        if u.warlord:
+            out.append("warlord = true")
+        if u.attach_to:
+            out.append(f"attach_to = {_toml_str(u.attach_to)}")
+        if u.stated_points is not None:
+            out.append(f"stated_points = {u.stated_points}  # points in the source list")
+    return "\n".join(out) + "\n"

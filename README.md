@@ -40,7 +40,14 @@ servitor changes --since 2026-12-01      # points and rules text changed since a
 
 servitor validate examples/necrons-strike-force.toml   # check an army list
 servitor validate my-list.toml --date 2026-12-04       # ... with the points of that day
+servitor validate pasted-list.txt                      # GW app / NewRecruit text export
+servitor import-list pasted-list.txt -o my-list.toml   # convert it to an editable roster
 ```
+
+Text lists (Warhammer 40,000 app and NewRecruit exports, as found on Listhammer, and looser
+hand-edited variants) are imported by `army/importer.py`. Each unit's stated points are
+compared with the data (a difference usually means another points update). These exports
+don't say which leader is attached to which unit: add `attach_to` in the TOML roster.
 
 Army lists are TOML rosters (format in `src/servitor/army/roster.py`, example in
 `examples/`). The validator checks the Muster Armies rules (core rules 25: battle size
@@ -76,6 +83,7 @@ src/servitor/
   history.py           valid_from / valid_to versioning (points, rules_history)
   army/roster.py       army roster model + TOML loader
   army/validate.py     list validation (core rules 25, 19.01, 24.22), points breakdown
+  army/importer.py     text lists (GW app, NewRecruit, loose variants) -> roster
 tests/                 tests on invented fixtures (no real rules text)
 ```
 
@@ -90,7 +98,8 @@ tests/                 tests on invented fixtures (no real rules text)
 3. Official PDF adapter (dataslate, points) overriding Wahapedia where newer; not for core
    rules: the core rules PDF isn't updated with errata, Wahapedia's rules pages are
 4. ~~Army list model + validator (points, unit limits, enhancements)~~
-   next: allied units per army rule, detachment unit requirements, GW app export import
+   + text list import (GW app / NewRecruit); next: allied units per army rule,
+   detachment unit requirements
 5. MCP server exposing the lookups to Claude
 6. Strategy corpus: YouTube/podcast transcripts tagged by creator, date, edition
 7. Eval set: ~40 rules/points questions with verified answers

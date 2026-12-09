@@ -15,8 +15,11 @@
                                     a detachment: rule, enhancements, stratagems, errata
     servitor points NAME            current points and their history
     servitor changes [--since DATE] points and rules text changed since DATE
-    servitor validate ROSTER.toml [--date DATE]
-                                    check an army list (points as of DATE, default current)
+    servitor validate LIST [--date DATE]
+                                    check an army list: TOML roster, or a GW app / NewRecruit
+                                    text export (points as of DATE, default current)
+    servitor import-list LIST.txt [-o ROSTER.toml]
+                                    convert a text list into an editable TOML roster
     servitor rule QUERY [-k KIND] [-p PAGE]
                                     show a rule by number ("03.03") or search the rules text;
                                     -k primary_mission / secondary_mission / layout ... filters
@@ -29,6 +32,7 @@ import sys
 from pathlib import Path
 
 from . import build, config, db, query
+from .army import importer as army_importer
 from .army import roster as army_roster
 from .army import validate as army_validate
 from .sources import wahapedia, wahapedia_rules
@@ -200,18 +204,42 @@ def cmd_changes(args: argparse.Namespace) -> None:
     print(query.format_changes(query.changes(conn, since), args.since or "the first import"))
 
 
-def cmd_validate(args: argparse.Namespace) -> None:
+def _read_list(path: str) -> str:
     try:
-        roster = army_roster.load_roster(args.roster)
-    except (OSError, army_roster.RosterError) as e:
-        sys.exit(f"Cannot read roster: {e}")
+        return Path(path).read_text(encoding="utf-8-sig")
+    except OSError as e:
+        sys.exit(f"Cannot read {path}: {e}")
+
+
+def cmd_validate(args: argparse.Namespace) -> None:
     conn = db.connect()
     if not db.has_table(conn, "points"):
         sys.exit("Normalized tables not found. Run `servitor build` first.")
-    result = army_validate.validate(conn, roster, args.date)
+    if Path(args.roster).suffix.lower() == ".toml":
+        try:
+            roster = army_roster.load_roster(args.roster)
+        except (OSError, army_roster.RosterError) as e:
+            sys.exit(f"Cannot read roster: {e}")
+        result = army_validate.validate(conn, roster, args.date)
+    else:  # a pasted / exported text list
+        _, result = army_importer.validate_text(conn, _read_list(args.roster), args.date)
     print(army_validate.format_result(result))
     if not result.ok:
         sys.exit(1)
+
+
+def cmd_import_list(args: argparse.Namespace) -> None:
+    conn = db.connect()
+    imported = army_importer.parse_list(_read_list(args.list), conn)
+    text = army_roster.roster_to_toml(imported.roster)
+    if args.output:
+        Path(args.output).write_text(text, encoding="utf-8")
+        print(f"Read a {imported.source_format} list with {len(imported.roster.units)} units; "
+              f"saved to {args.output}")
+    else:
+        print(text)
+    for line in imported.unread:
+        print(f"  ! not understood: {line}", file=sys.stderr)
 
 
 def cmd_rule(args: argparse.Namespace) -> None:
@@ -292,9 +320,14 @@ def main(argv: list[str] | None = None) -> None:
     ch.set_defaults(func=cmd_changes)
 
     va = sub.add_parser("validate", help="check an army list (TOML roster)")
-    va.add_argument("roster")
+    va.add_argument("roster", help="a .toml roster, or a text list (GW app / NewRecruit)")
     va.add_argument("--date", help="use the points in force on YYYY-MM-DD")
     va.set_defaults(func=cmd_validate)
+
+    il = sub.add_parser("import-list", help="convert a text army list into a TOML roster")
+    il.add_argument("list")
+    il.add_argument("-o", "--output", help="write the TOML roster here (default: print)")
+    il.set_defaults(func=cmd_import_list)
 
     ff = sub.add_parser("fetch-factions", help="download each faction's front page")
     ff.add_argument("--import", dest="do_import", action="store_true", help="import right after")
