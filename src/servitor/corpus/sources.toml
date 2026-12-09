@@ -1,0 +1,78 @@
+# What the corpus follows. One [[source]] table per source.
+#
+# kind:     youtube | podcast | reddit | web | results
+# url:      channel / feed / subreddit / site URL. Empty = still to fill in.
+# language: en | fr
+# enabled:  false until the URL is checked and a fetcher exists for that kind
+
+[[source]]
+id = "auspex-tactics"
+name = "Auspex Tactics"
+kind = "youtube"
+url = ""
+language = "en"
+tags = ["tactics", "unit-reviews", "lists"]
+enabled = false
+
+[[source]]
+id = "art-of-war"
+name = "Art of War"
+kind = "youtube"
+url = ""
+language = "en"
+tags = ["competitive", "meta", "coaching"]
+enabled = false
+
+[[source]]
+id = "french-flair-corner"
+name = "French Flair Corner"
+kind = "youtube"
+url = ""
+language = "fr"
+tags = ["competitive", "meta"]
+enabled = false
+
+[[source]]
+id = "happy-krumping"
+name = "Happy Krumping"
+kind = "podcast"
+url = ""
+language = "en"
+tags = ["competitive", "meta"]
+enabled = false
+
+[[source]]
+id = "tactical-tortoise"
+name = "Tactical Tortoise"
+kind = "youtube"
+url = ""
+language = "en"
+tags = ["meta", "data", "tactics"]
+enabled = false
+
+[[source]]
+id = "r-warhammercompetitive"
+name = "r/WarhammerCompetitive"
+kind = "reddit"
+url = "https://www.reddit.com/r/WarhammerCompetitive/"
+language = "en"
+tags = ["meta", "lists", "discussion"]
+enabled = false
+
+[[source]]
+id = "goonhammer-competitive"
+name = "Goonhammer - Competitive Innovations"
+kind = "web"
+url = ""
+language = "en"
+tags = ["meta", "lists", "results"]
+enabled = false
+
+[[source]]
+id = "stat-check"
+name = "Stat Check"
+kind = "results"
+url = ""
+language = "en"
+tags = ["results", "win-rates"]
+enabled = false
