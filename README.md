@@ -68,6 +68,29 @@ Faction front pages give the army rules, the faction FAQ, and every detachment (
 enhancements with points, stratagems), with errata attached to the entry they change;
 `section` records the detachment. Crusade rules and Boarding Actions are skipped.
 
+## Use it from Claude (MCP server)
+
+`servitor-mcp` is an MCP server (stdio) exposing the database to Claude: `search_rules`,
+`get_rule`, `get_rule_image` (deployment maps, layouts, illustrations), `get_datasheet`,
+`get_detachment`, `list_detachments`, `list_factions`, `get_points`, `validate_army_list`
+(paste a GW app / NewRecruit list) and `rules_changes`. All tools are read-only.
+
+Claude Code, from the project folder:
+
+```powershell
+claude mcp add servitor --scope project -- E:\Developement\WarhammerServitor\.venv\Scripts\servitor-mcp.exe
+```
+
+Claude Desktop (`%APPDATA%\Claude\claude_desktop_config.json`):
+
+```json
+{ "mcpServers": { "servitor": {
+    "command": "E:\\Developement\\WarhammerServitor\\.venv\\Scripts\\servitor-mcp.exe" } } }
+```
+
+The database must be built first (`fetch --import`, `fetch-rules --import`,
+`fetch-factions --import`); set `SERVITOR_DATA` to use another data folder.
+
 ## Layout
 
 ```
@@ -84,6 +107,7 @@ src/servitor/
   army/roster.py       army roster model + TOML loader
   army/validate.py     list validation (core rules 25, 19.01, 24.22), points breakdown
   army/importer.py     text lists (GW app, NewRecruit, loose variants) -> roster
+  mcp_server.py        MCP server (servitor-mcp): read-only tools over all of the above
 tests/                 tests on invented fixtures (no real rules text)
 ```
 
@@ -100,6 +124,6 @@ tests/                 tests on invented fixtures (no real rules text)
 4. ~~Army list model + validator (points, unit limits, enhancements)~~
    + text list import (GW app / NewRecruit); next: allied units per army rule,
    detachment unit requirements
-5. MCP server exposing the lookups to Claude
+5. ~~MCP server exposing the lookups to Claude~~ (next: semantic search for rules questions)
 6. Strategy corpus: YouTube/podcast transcripts tagged by creator, date, edition
 7. Eval set: ~40 rules/points questions with verified answers

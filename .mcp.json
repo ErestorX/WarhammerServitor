@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "servitor": {
+      "type": "stdio",
+      "command": "E:\\Developement\\WarhammerServitor\\.venv\\Scripts\\servitor-mcp.exe",
+      "args": [],
+      "env": {}
+    }
+  }
+}

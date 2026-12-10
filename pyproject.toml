@@ -5,6 +5,7 @@ description = "Personal Warhammer 40k companion: local rules database, list buil
 requires-python = ">=3.11"
 dependencies = [
     "beautifulsoup4>=4.12",  # Wahapedia rules pages (HTML)
+    "mcp>=2.3,<3",           # MCP server (servitor-mcp); 2.x API: MCPServer
 ]
 
 [project.optional-dependencies]
@@ -12,6 +13,7 @@ dev = ["pytest>=8"]
 
 [project.scripts]
 servitor = "servitor.cli:main"
+servitor-mcp = "servitor.mcp_server:main"
 
 [build-system]
 requires = ["setuptools>=68"]

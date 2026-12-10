@@ -297,7 +297,11 @@ def find_rules(
             h for h in _rows(
                 conn,
                 f"SELECT {cols} FROM rules JOIN rules_fts ON rules_fts.rowid = rules.id "
-                f"WHERE rules_fts MATCH ?{where} ORDER BY bm25(rules_fts, 5.0, 10.0, 1.0) LIMIT ?",
+                f"WHERE rules_fts MATCH ?{where} "
+                # bm25 is negative (lower = better): core rules weigh 1.5x so general rules
+                # questions aren't drowned by the ~1,900 faction entries.
+                "ORDER BY bm25(rules_fts, 5.0, 10.0, 1.0) * CASE WHEN page IN "
+                "('core-rules', 'rules-appendix') THEN 1.5 ELSE 1.0 END LIMIT ?",
                 (match, *params, limit),
             )
             if h["id"] not in seen
