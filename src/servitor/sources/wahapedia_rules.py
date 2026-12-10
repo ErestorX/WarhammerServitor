@@ -47,6 +47,7 @@ Usage:
 
 from __future__ import annotations
 
+import difflib
 import json
 import re
 import sqlite3
@@ -147,6 +148,16 @@ def _disposition(key: str) -> str:
     """'PurgeTheFoe' -> 'Purge the Foe'."""
     words = re.findall(r"[A-Z][a-z]*", key)
     return " ".join(w.lower() if i and w in ("The", "And") else w for i, w in enumerate(words))
+
+
+def _same_detachment(errata_title: str, section: str | None) -> bool:
+    """False when an erratum names a detachment ("X Detachment, ...") clearly other than
+    ``section``; typos and apostrophes in errata titles ("Dreadtalons") still match."""
+    m = re.match(r"(.+?) Detachment(?:,| -|$)", errata_title)  # not "X Detachment Rule"
+    if not m or not section:
+        return True
+    key = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())  # noqa: E731
+    return difflib.SequenceMatcher(None, key(m.group(1)), key(section)).ratio() >= 0.8
 
 
 def _title(tag: Tag) -> str:
@@ -257,8 +268,11 @@ class _PageParser:
             if len(q_cells) > 1 and len(a_cells) > 1:
                 self.current.faqs.append((_inline(q_cells[1]), _tidy(a_cells[1].get_text(" "))))
         for head in tag.find_all(class_="errata_H"):
+            title = _inline(head)
+            if not _same_detachment(title, self.current.section):
+                continue  # Wahapedia shows another faction's erratum under a same-named entry
             body = head.find_next_sibling(class_="errata")
-            self.current.errata.append((_inline(head), _tidy(body.get_text(" ")) if body else ""))
+            self.current.errata.append((title, _tidy(body.get_text(" ")) if body else ""))
 
     def image(self, tag: Tag) -> None:
         img = tag.find("img")

@@ -206,6 +206,11 @@ def test_detachment_enhancement_and_stratagem(faction):
     strat = entries["stratagem", "WIDGET SURGE"]
     assert strat.section == "Widget Host"
     assert strat.text.startswith("1CP\n\nWidget Host – Battle Tactic Stratagem\n\nWHEN:")
+    # same-named stratagem of another detachment: its erratum is not this one's
+    assert strat.errata == [("Widget Hots Detachment, Widget Surge Stratagem",
+                             "Typo in the title: kept."),
+                            ("Surge Doctrine Detachment Rule",
+                             "Names a rule, not a detachment: kept.")]
     overview = rules[0]
     assert overview.kind == "detachments_overview"
     assert overview.text.endswith(
