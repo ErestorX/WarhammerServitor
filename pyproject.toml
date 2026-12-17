@@ -7,6 +7,9 @@ dependencies = [
     "beautifulsoup4>=4.12",  # Wahapedia rules pages (HTML)
     "mcp>=2.3,<3",           # MCP server (servitor-mcp); 2.x API: MCPServer
 ]
+# Mathhammer needs the UWUr engine (a local repository, not on PyPI):
+#     pip install -e ../UWUr
+# Without it the mathhammer_* tools answer with that instruction; everything else works.
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

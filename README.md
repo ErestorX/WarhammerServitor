@@ -10,6 +10,8 @@ A personal, local-first Warhammer 40k companion: a rules database, list building
 ```powershell
 .venv\Scripts\activate
 pip install -e ".[dev]"
+pip install -e ..\UWUr          # mathhammer engine (optional, sibling repository); re-run
+                                #   when UWUr adds dependencies (numpy, cryptography)
 pytest
 ```
 
@@ -75,6 +77,29 @@ enhancements with points, stratagems), with errata attached to the entry they ch
 `get_detachment`, `list_detachments`, `list_factions`, `get_points`, `validate_army_list`
 (paste a GW app / NewRecruit list) and `rules_changes`. All tools are read-only.
 
+Mathhammer tools run the UWUr engine (`../UWUr`: structured datasheets, rules encoded as
+effects, analytic + Monte-Carlo resolution), adapted by `mathhammer.py` (loose names ->
+UWUr specs, text output):
+- `mathhammer_duel`: one unit attacking another in a phase, all rules in play applied,
+  with distance, board-state flags (shooting while engaged included), stratagems and rule
+  choices, supporting units of the army lending their rules (auras, marks), the
+  defender's allocation order and precision target (no ad-hoc effects: every effect
+  comes from a rule or stratagem of the lists); expected funnel, each weapon's final profile, simulated models-destroyed
+  distribution, wipe chance and each model's chance to survive. Either side can be a
+  damaged unit (`lost`, `wounds_lost`).
+- `mathhammer_sequence`: several attacks into one unit in order, damage carrying over
+  (focus fire): chance it is destroyed after each, most likely end states.
+- `mathhammer_charge`: charge odds over a distance, with the unit's rules and a Command
+  Re-Roll.
+- `mathhammer_options`: the flags, stratagems (CP, turn, duration), optional rules and
+  choices that matter, in a given turn.
+- `mathhammer_unit`: the engine's view of a datasheet, its defensive profile with its own
+  rules applied, and each rule's encoding and fidelity (full / partial / none = not
+  modelled).
+- `mathhammer_list_matchup` and `mathhammer_plan_targets`: whole armies (a NewRecruit
+  share link, or faction + units), every unit against every unit, and who should shoot
+  or fight what.
+
 Claude Code, from the project folder:
 
 ```powershell
@@ -107,6 +132,7 @@ src/servitor/
   army/roster.py       army roster model + TOML loader
   army/validate.py     list validation (core rules 25, 19.01, 24.22), points breakdown
   army/importer.py     text lists (GW app, NewRecruit, loose variants) -> roster
+  mathhammer.py        adapter to the UWUr engine (../UWUr): name matching, specs, text output
   mcp_server.py        MCP server (servitor-mcp): read-only tools over all of the above
 tests/                 tests on invented fixtures (no real rules text)
 ```
@@ -125,5 +151,8 @@ tests/                 tests on invented fixtures (no real rules text)
    + text list import (GW app / NewRecruit); next: allied units per army rule,
    detachment unit requirements
 5. ~~MCP server exposing the lookups to Claude~~ (next: semantic search for rules questions)
+5b. ~~Mathhammer tools on the UWUr engine~~; next: UWUr as the datasheet reference, points
+   cross-check between both imports, validator unit checks on UWUr datasheets (text lists
+   -> UWUr lists)
 6. Strategy corpus: YouTube/podcast transcripts tagged by creator, date, edition
 7. Eval set: ~40 rules/points questions with verified answers

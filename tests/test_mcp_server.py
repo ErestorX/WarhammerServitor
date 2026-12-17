@@ -47,7 +47,10 @@ def test_tools_are_listed_and_read_only():
     tools = {t.name: t for t in asyncio.run(go())}
     assert set(tools) == {"search_rules", "get_rule", "get_rule_image", "get_datasheet",
                           "get_detachment", "list_detachments", "list_factions", "get_points",
-                          "validate_army_list", "rules_changes"}
+                          "validate_army_list", "rules_changes", "mathhammer_unit",
+                          "mathhammer_options", "mathhammer_duel", "mathhammer_list_matchup",
+                          "mathhammer_plan_targets", "mathhammer_sequence",
+                          "mathhammer_charge", "app_context", "app_lists", "app_list"}
     assert all(t.annotations.read_only_hint for t in tools.values())
     assert "query_text" in tools["search_rules"].input_schema["properties"]
 
