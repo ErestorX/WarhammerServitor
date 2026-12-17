@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import sqlite3
 import tomllib
-import urllib.parse
 from contextlib import closing
 from pathlib import Path
 
@@ -22,8 +21,7 @@ from mcp.server.mcpserver import Image, MCPServer
 from mcp.types import ToolAnnotations
 
 from . import db, mathhammer, query
-from .command_center import client as cc
-from .command_center import views as cc_views
+from .command_center import tools as cc_tools
 from .army import importer as army_importer
 from .army import roster as army_roster
 from .army import validate as army_validate
@@ -60,10 +58,6 @@ Mathhammer (UWUr engine: datasheets with their rules encoded as effects):
 - Whole lists: mathhammer_list_matchup (who threatens whom), mathhammer_plan_targets
   (who should shoot or fight what).
 
-Command Center 40K (the user's app, read through its local bridge):
-- "This unit", "my list", "here": app_context first, then app_list for the units' indexes.
-- app_lists / app_list work when the app is closed; app_context needs it open.
-- Cite what the app answers with its source and time, as the tools give them.
 """
 
 READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True,
@@ -71,12 +65,8 @@ READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotent
 # may fetch a NewRecruit list
 READ_ONLY_WEB = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True,
                                 openWorldHint=True)
-# reads Command Center's state: changes as the user works in the app
-READ_ONLY_LOCAL = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=False,
-                                  openWorldHint=False)
-
 server = MCPServer(name="servitor", title="Warhammer Servitor", version="0.1.0",
-                   instructions=INSTRUCTIONS)
+                   instructions=INSTRUCTIONS + cc_tools.INSTRUCTIONS)
 
 # Tests point this at their own database.
 DB_PATH: Path | None = None
@@ -338,6 +328,8 @@ def _engine_errors(fn):
     def wrapper(*args, **kwargs):
         try:
             return fn(*args, **kwargs)
+        except KeyError as e:  # a crash inside the engine, not a name lookup (LookupError)
+            return f"The UWUr engine failed (KeyError {e}): its code or database may be mid-update."
         except (LookupError, ValueError, mathhammer.NotInstalled) as e:
             return str(e)
     return wrapper
@@ -534,47 +526,7 @@ def mathhammer_plan_targets(attackers: mathhammer.ArmyInput, targets: mathhammer
     return "\n".join([mathhammer.format_plan(plan)] + [f"Note: {n}" for n in notes])
 
 
-def _bridge_errors(fn):
-    """Command Center closed, unreachable or answering an error: said as text."""
-    import functools
-
-    @functools.wraps(fn)
-    def wrapper(*args, **kwargs):
-        try:
-            return fn(*args, **kwargs)
-        except (cc.BridgeError, cc.BridgeUnavailable) as e:
-            return str(e)
-    return wrapper
-
-
-@server.tool(annotations=READ_ONLY_LOCAL)
-@_bridge_errors
-def app_context() -> str:
-    """What the user is looking at in Command Center 40K: the last window they used, its
-    lists and the selected units (list name + unit index, for the other tools), and that
-    window's own state (phase, board, faction...). Read it first when the user says "this
-    unit", "my list" or "here"."""
-    return cc_views.format_context(cc.get("/context", start=False))
-
-
-@server.tool(annotations=READ_ONLY_LOCAL)
-@_bridge_errors
-def app_lists() -> str:
-    """The army lists in Command Center 40K: name, faction, detachments, points, units.
-    Works when the app is closed (starts its bridge without windows)."""
-    return cc_views.format_lists(cc.get("/lists"))
-
-
-@server.tool(annotations=READ_ONLY_LOCAL)
-@_bridge_errors
-def app_list(name: str) -> str:
-    """One Command Center list: each unit by index (the index other tools use) with its
-    label and points, the list's validity and warnings.
-
-    Args:
-        name: the list's name as app_lists gives it (or its file path).
-    """
-    return cc_views.format_list(cc.get(f"/lists/{urllib.parse.quote(name, safe='')}"))
+cc_tools.register(server)
 
 
 def main() -> None:

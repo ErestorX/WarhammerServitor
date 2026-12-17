@@ -100,7 +100,27 @@ UWUr specs, text output):
   share link, or faction + units), every unit against every unit, and who should shoot
   or fight what.
 
-Claude Code, from the project folder:
+Command Center 40K tools read the app through its local bridge
+(`docs/command-center-bridge.md`, code in `command_center/`):
+- `app_context`, `app_lists`, `app_list`: what the user is looking at, their lists;
+- `auspex_state`, `optimizer_results`, `optimizer_plan`, `optimizer_tests`, `holomap_game`,
+  `holomap_relations`, `score_sheet`, `cogitator_estimate`: each window's state;
+- `meta_factions`, `meta_faction`, `meta_archetypes`, `meta_trends`, `meta_lists`: the
+  tournament meta, every figure with its sample (under 30 results: flagged).
+
+- `open_auspex`, `show_in_faction_review`, `add_optimizer_test`, `place_unit`: actions the
+  app carries out only after the user accepts them in the app (`action_status` checks one
+  still waiting). These are the only tools that change anything.
+
+When the app is closed, the Servitor starts its bridge without windows for saved work and the
+meta. Live-only state (the Auspex, Optimizer results, Holomap relations) then says so.
+
+Setup in one step: `servitor setup` registers the server with Claude Code (user scope, any
+folder) and Claude Desktop (merged into its config, previous file kept as `.bak`);
+`servitor setup --dry-run` shows what it would do. `servitor setup --launch "<prompt>"`
+prints the command Command Center's "Ask the Servitor" button runs.
+
+By hand, Claude Code, from the project folder:
 
 ```powershell
 claude mcp add servitor --scope project -- E:\Developement\WarhammerServitor\.venv\Scripts\servitor-mcp.exe

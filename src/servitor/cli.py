@@ -28,6 +28,7 @@
 from __future__ import annotations
 
 import argparse
+import subprocess
 import sys
 from pathlib import Path
 
@@ -263,6 +264,18 @@ def cmd_rule(args: argparse.Namespace) -> None:
     print(query.format_rule(query.rule(conn, matches[0]["id"])))
 
 
+def cmd_setup(args: argparse.Namespace) -> None:
+    from . import claude_setup
+    if args.launch is not None:
+        print(subprocess.list2cmdline(claude_setup.launch_command(args.launch)))
+        return
+    for line in claude_setup.setup(claude_code=not args.no_claude_code,
+                                   desktop=not args.no_desktop,
+                                   command_center=not args.no_command_center,
+                                   dry_run=args.dry_run):
+        print(line)
+
+
 def main(argv: list[str] | None = None) -> None:
     # Rules text has curly quotes etc.; Windows defaults to cp1252 when output is piped.
     for stream in (sys.stdout, sys.stderr):
@@ -344,6 +357,16 @@ def main(argv: list[str] | None = None) -> None:
                    "secondary_mission, deployment, twist, force_disposition, layout")
     r.add_argument("-p", "--page", help="e.g. core-rules, mission-deck-2026-27, necrons")
     r.set_defaults(func=cmd_rule)
+
+    se = sub.add_parser("setup", help="register the MCP server with Claude Code and Claude Desktop")
+    se.add_argument("--dry-run", action="store_true", help="show what would be done")
+    se.add_argument("--no-claude-code", action="store_true")
+    se.add_argument("--no-desktop", action="store_true")
+    se.add_argument("--no-command-center", action="store_true",
+                    help="don't write the file Command Center's \"Ask the Servitor\" reads")
+    se.add_argument("--launch", metavar="PROMPT", help="print the command Command Center's "
+                    "\"Ask the Servitor\" button runs with this prompt, and stop")
+    se.set_defaults(func=cmd_setup)
 
     args = p.parse_args(argv)
     args.func(args)

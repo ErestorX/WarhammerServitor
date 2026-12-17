@@ -3,12 +3,30 @@
 How the Servitor (`servitor-mcp`, run by Claude Code or Claude Desktop) reads Command Center's
 state and asks it to act. Command Center serves; the Servitor is the only client.
 
-Status (2026-12-17):
-- **App side:** `/health`, `/context`, `/lists` and `/lists/{name}` answer, in Command Center's
-  working tree. The other endpoints come in this order: Auspex, Optimizer, Holomap, Cogitator,
-  meta, then actions.
-- **Servitor side:** `src/servitor/command_center/`, tested against `tests/bridge_stub.py`, a stub
-  that follows this document.
+Revision 2026-12-18, API 1 (`/v1`): every read endpoint, the four actions, and "Ask the
+Servitor" (`servitor setup`, `servitor.json`), as built by Command Center v2.2.0.
+
+Status (2026-12-18):
+- **App side:** every read endpoint answers, in Command Center's working tree. Actions come next.
+- **Servitor side:** `src/servitor/command_center/` (`client.py`, `views.py`, `tools.py`), tested
+  against `tests/bridge_stub.py`, a stub that follows this document, and checked against the real
+  headless bridge for saved work and the meta.
+- **Where the app's answers differ from the sketches below, the app's shapes win:**
+  - Optimizer results: `attacker` and `defender` are unit labels, not indexes; each cell also has
+    `defender_test` and `damage`.
+  - The live plan is the planner's own report. The Servitor renders it generically, so changes on
+    the app's side don't break it.
+  - Holomap units carry `role`, plus `lost` in saved games. `relations` takes `role` for a mirror
+    match.
+  - Meta rows carry `smoothed`, `success`, `copies` and `few`. Every meta answer has `status`.
+  - Actions:
+    - `open_auspex` takes the attacker's `stratagems`; `weapons` is ignored.
+    - `add_optimizer_test` takes `{role?, test: {flags, stratagems, activated, selections,
+      distance, phases}}`; the app builds the label.
+    - `place_unit` takes `role` for a mirror match.
+    - POST and GET both return `description`, the app's own sentence, which the Servitor
+      quotes. GET also returns `kind`.
+  - Any list file can be named by its absolute path, e.g. UWUr's corpus.
 
 ## 1. Principles
 
@@ -341,6 +359,13 @@ database stay private to the app, and one contract covers both cases.
   > (TestMarines). Read the app context first.
 
   The Servitor reads `/v1/context` for the details. Large state never goes on the command line.
+  `servitor setup --launch "<prompt>"` prints the exact command for this platform: Windows
+  Terminal, else `cmd /c start`; Terminal on macOS; `x-terminal-emulator` on Linux.
+- **How the app finds the Servitor:** `servitor setup` writes `servitor.json` beside the
+  discovery file: `{"command": ["<venv>\\Scripts\\servitor.exe"]}`, or
+  `[python, "-m", "servitor.cli"]` when there is no executable. The app runs
+  `<command> setup --launch "<prompt>"` and runs the last line it prints, detached. As built in
+  the app: a button on the launcher, and Ctrl+Shift+S in every tool window.
 - **Claude Desktop:** it has no way to start a chat with a prompt, so the button copies the context
   prompt to the clipboard, opens Claude Desktop, and says "paste in Claude".
 - **One-time setup:** `servitor setup` registers the MCP server with Claude Code

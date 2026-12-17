@@ -40,7 +40,7 @@ def text(result):
     return "\n".join(p.text for p in result.content if p.type == "text")
 
 
-def test_tools_are_listed_and_read_only():
+def test_tools_are_listed_and_read_only_but_actions():
     async def go():
         async with Client(mcp_server.server) as client:
             return (await client.list_tools()).tools
@@ -50,8 +50,17 @@ def test_tools_are_listed_and_read_only():
                           "validate_army_list", "rules_changes", "mathhammer_unit",
                           "mathhammer_options", "mathhammer_duel", "mathhammer_list_matchup",
                           "mathhammer_plan_targets", "mathhammer_sequence",
-                          "mathhammer_charge", "app_context", "app_lists", "app_list"}
-    assert all(t.annotations.read_only_hint for t in tools.values())
+                          "mathhammer_charge", "app_context", "app_lists", "app_list",
+                          "auspex_state", "optimizer_results", "optimizer_plan",
+                          "optimizer_tests", "holomap_game", "holomap_relations", "score_sheet",
+                          "cogitator_estimate", "meta_factions", "meta_faction",
+                          "meta_archetypes", "meta_trends", "meta_lists", "open_auspex",
+                          "show_in_faction_review", "add_optimizer_test", "place_unit",
+                          "action_status"}
+    # only the Command Center actions change anything, each after the user accepts in the app
+    actions = {"open_auspex", "show_in_faction_review", "add_optimizer_test", "place_unit"}
+    assert {n for n, t in tools.items() if not t.annotations.read_only_hint} == actions
+    assert {n for n, t in tools.items() if t.annotations.destructive_hint} == {"place_unit"}
     assert "query_text" in tools["search_rules"].input_schema["properties"]
 
 

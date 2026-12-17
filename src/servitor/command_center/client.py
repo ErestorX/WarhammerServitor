@@ -134,3 +134,26 @@ def connect(start: bool = True) -> dict:
 
 def get(path: str, start: bool = True, **params) -> dict:
     return _request(connect(start), "GET", path, params)
+
+
+ACTION_WAIT = 60.0  # seconds the Servitor waits for the user to accept or decline in the app
+ACTION_POLL = 1.0
+DONE = ("accepted", "declined", "done", "failed", "expired")
+
+
+def act(name: str, body: dict) -> dict:
+    """Ask the app to do something: it asks the user, who accepts or declines in the app. Waits
+    up to ACTION_WAIT for an answer; the last {id, status, message} either way. Needs the app."""
+    live = connect(start=False)
+    action = _request(live, "POST", f"/actions/{name}", body=body)
+    return wait(action["id"], action, live)
+
+
+def wait(action_id: str, last: dict | None = None, live: dict | None = None) -> dict:
+    live = live or connect(start=False)
+    last = last or {"id": action_id, "status": "pending"}
+    deadline = time.monotonic() + ACTION_WAIT
+    while last.get("status") not in DONE and time.monotonic() < deadline:
+        time.sleep(ACTION_POLL)
+        last = _request(live, "GET", f"/actions/{urllib.parse.quote(action_id, safe='')}")
+    return last
